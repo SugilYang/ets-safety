@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#006D66">
+<title>산업안전보건위원회 | ETS 안전포털</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:"Noto Sans KR",sans-serif}
+body{background:#F4F6F8;color:#1F2D2B;word-break:keep-all;overflow-wrap:break-word}
+.top p,.body h2,ol li span,.note,.vbar span{text-wrap:balance}
+.top{background:linear-gradient(135deg,#00524D 0%,#006D66 55%,#0A9488 100%);color:#fff;padding:26px 20px 64px;text-align:center}
+.top img{height:34px}
+.top h1{font-size:22px;font-weight:900;margin-top:14px;letter-spacing:-.5px}
+.top p{font-size:13px;opacity:.85;margin-top:6px;line-height:1.6}
+.wrap{max-width:640px;margin:-44px auto 0;padding:0 16px 90px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#fff;padding:8px;border-radius:18px;box-shadow:0 8px 28px rgba(30,50,60,.12)}
+.tabs button{border:0;background:#F1F5F4;border-radius:12px;padding:10px 4px;cursor:pointer;color:#5B6F6C;line-height:1.3}
+.tabs button small{display:block;font-size:11px;font-weight:700;opacity:.8}
+.tabs button b{font-size:16px;font-weight:900;white-space:nowrap}
+.tabs button small{white-space:nowrap}
+.tabs button.on{background:#006D66;color:#fff;box-shadow:0 4px 12px rgba(0,109,102,.35)}
+.card{background:#fff;border-radius:20px;margin-top:16px;overflow:hidden;box-shadow:0 6px 24px rgba(30,50,60,.08);border:1px solid #EDF1F3}
+.photo{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;cursor:zoom-in;background:#dde5e3}
+.body{padding:20px 20px 22px}
+.body h2{font-size:clamp(16px,4.9vw,19px);font-weight:900;letter-spacing:-.4px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 18px}
+.meta span{white-space:nowrap;font-size:12.5px;font-weight:700;color:#006D66;background:#E6F4F1;border-radius:999px;padding:5px 11px}
+.lbl{font-size:12px;font-weight:800;color:#8AADAA;letter-spacing:1px;margin-bottom:8px}
+ol{list-style:none}
+ol li{display:flex;gap:10px;padding:11px 0;border-top:1px solid #EEF2F1;font-size:14.5px;line-height:1.55}
+ol li i{flex:0 0 22px;height:22px;border-radius:50%;background:#006D66;color:#fff;font-style:normal;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+ol li span{flex:1;min-width:0}
+ol li em{display:block;font-style:normal;font-size:12.5px;color:#C0392B;font-weight:700;margin-top:2px}
+.open{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:18px;padding:15px;border:0;border-radius:14px;background:#006D66;color:#fff;font-size:15.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,109,102,.3)}
+.note{font-size:12px;color:#93A5A2;text-align:center;line-height:1.7;margin-top:18px}
+.home{position:fixed;right:16px;bottom:18px;width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;font-size:24px;text-decoration:none;z-index:5}
+.view{position:fixed;inset:0;background:rgba(10,20,20,.93);z-index:20;display:none;flex-direction:column}
+.view.on{display:flex}
+.vbar{display:flex;align-items:center;justify-content:space-between;color:#fff;padding:12px 16px;font-size:14px;font-weight:700}
+.vbar button{border:0;background:rgba(255,255,255,.16);color:#fff;font-size:14px;font-weight:700;border-radius:10px;padding:8px 14px;cursor:pointer}
+.vscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 24px}
+.vscroll img{display:block;width:100%;max-width:900px;margin:0 auto;border-radius:6px;background:#fff}
+.vscroll.zoom img{width:200%;max-width:none}
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="oshc/ets-logo-white.png" alt="ETS">
+  <h1>산업안전보건위원회</h1>
+  <p>분기마다 노사가 함께 심의·의결한 내용을<br>누구나 열람할 수 있습니다</p>
+</div>
+<div class="wrap">
+  <div class="tabs" id="tabs"></div>
+  <div id="panel"></div>
+  <p class="note">산업안전보건법 제24조에 따라 분기별로 개최합니다.<br>문의: 환경안전 양수길 책임</p>
+</div>
+<a class="home" href="index.html" title="안전포털로">🏠</a>
+<div class="view" id="view">
+  <div class="vbar"><span id="vtitle"></span><span><button onclick="zoomV()" id="vzoom">확대</button> <button onclick="closeV()">닫기 ✕</button></span></div>
+  <div class="vscroll" id="vscroll"><img id="vimg" alt=""></div>
+</div>
+<script>
+var Q=[
+ {id:'25q4',y:'2025년',q:'4분기',date:'2025. 12. 18 (오후 4시)',place:'본사 5층 대회의실',items:[
+  ['근로자 위원 변경','신규 근로자 위원 편성'],
+  ['4분기 안전 우수사원 선정',''],
+  ['안전보호구 지급규정 변경','작업장 출입 빈도를 감안한 지급기준 설정'],
+  ['작업장 내 소화기 표식 개선','긴급 상황 시 신속한 소화기 위치 파악'],
+  ['2026년 환경안전팀 업무추진 방향 안내','']]},
+ {id:'26q1',y:'2026년',q:'1분기',date:'2026. 3. 19 (오후 4시)',place:'본사 5층 대회의실',items:[
+  ["'25년 위험성평가 공유 및 '26년도 계획",'법 개정에 따른 방향성 설정'],
+  ['1분기 안전 우수사원 결정',''],
+  ['작업장 내 소화기 표식 개선 (재심의)','화재 발생 시 신속한 소화기 위치 파악'],
+  ['아산시 보건소 이동 금연 클리닉 참가',''],
+  ['출장 검진 및 상반기 비상대피 훈련 일정 확정','']]},
+ {id:'26q2',y:'2026년',q:'2분기',date:'2026. 6. 22 (오후 2시)',place:'본사 5층 대회의실',items:[
+  ['산업안전보건위원회 위원 변경',''],
+  ["'26년 상반기 위험성평가 보고 및 추진방향",'근로자 참여 기반 위험성평가 체계 고도화'],
+  ['2분기 안전 우수사원 선발','상반기 비상대피 훈련 모범인원 선정'],
+  ['고객사 현장 안전수칙 위반 및 대처방안','안전수칙 준수 인증제도 도입(안)']]},
+ {id:'26q3',y:'2026년',q:'3분기',date:'2026. 9. 17 (오후 3시)',place:'본사 5층 비전 회의실',items:[
+  ['현장 안전모 착용 기준 변경','현장 입실 시 KCs 인증 안전모 상시 착용']]}
+];
+var cur=Q.length-1;
+function draw(){
+  document.getElementById('tabs').innerHTML=Q.map(function(x,i){return '<button class="'+(i===cur?'on':'')+'" onclick="cur='+i+';draw()"><small>'+x.y+'</small><b>'+x.q+'</b></button>';}).join('');
+  var x=Q[cur], t=x.y+' 제'+x.q.replace('분기','')+'분기 <span style="white-space:nowrap">산업안전보건위원회</span>';
+  document.getElementById('panel').innerHTML='<div class="card"><img class="photo" src="oshc/'+x.id+'_photo.jpg" alt="회의 사진" onclick="openV(\'photo\')">'
+   +'<div class="body"><h2>'+t+'</h2><div class="meta"><span>📅 '+x.date+'</span><span>📍 '+x.place+'</span><span>정기 회의</span></div>'
+   +'<div class="lbl">심의 · 의결 사항</div><ol>'+x.items.map(function(it,i){return '<li><i>'+(i+1)+'</i><span>'+it[0]+(it[1]?'<em>→ '+it[1]+'</em>':'')+'</span></li>';}).join('')+'</ol>'
+   +'<button class="open" onclick="openV(\'minutes\')">📄 회의록 원본 보기</button></div></div>';
+}
+function openV(kind){
+  var x=Q[cur];
+  document.getElementById('vimg').src='oshc/'+x.id+'_'+kind+'.jpg';
+  document.getElementById('vtitle').textContent=x.y+' '+x.q+(kind==='minutes'?' 회의록':' 회의 사진');
+  document.getElementById('vscroll').className='vscroll'; document.getElementById('vzoom').textContent='확대';
+  document.getElementById('view').className='view on'; document.getElementById('vscroll').scrollTop=0;
+}
+function zoomV(){ var s=document.getElementById('vscroll'), z=s.className.indexOf('zoom')<0; s.className='vscroll'+(z?' zoom':''); document.getElementById('vzoom').textContent=z?'축소':'확대'; }
+function closeV(){ document.getElementById('view').className='view'; }
+draw();
+</script>
+</body>
+</html>
