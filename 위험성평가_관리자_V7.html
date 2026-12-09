@@ -1326,8 +1326,9 @@ window.doLogin = function() {
         window.IS_ADMIN = true;
         document.getElementById('loginOverlay').style.display = 'none';
         applyRole();
-        loadAssessments();
-        // 제출함은 '근로자 제출함' 탭을 열 때만 로딩(showPage에서 호출) → 초기 로딩 속도 개선
+        // 평가 목록 먼저 로딩 → 끝난 뒤 제출함을 백그라운드로 불러와 빨간 배지 자동 갱신
+        // (순서대로 호출해 서버 동시요청 경합을 피함 → 로그인 속도는 유지)
+        loadAssessments().then(function(){ if (window.IS_ADMIN) loadSubmissions(); });
     } else {
         document.getElementById('loginError').style.display = 'block';
     }
