@@ -359,6 +359,17 @@
             }
             .card-info { text-align: left; }
         }
+
+        /* 홈 화면 설치 안내 팝업 */
+        #instBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:700;width:min(460px,calc(100vw - 24px));background:#fff;border:1px solid #d4e6e1;border-radius:10px;box-shadow:0 10px 34px rgba(4,30,26,.25);padding:14px 16px;display:none;gap:12px;align-items:flex-start}
+        #instBar.show{display:flex}
+        #instBar img{width:44px;height:44px;border-radius:9px;flex-shrink:0}
+        #instBar .ib-t{flex:1;min-width:0}
+        #instBar b{display:block;font-size:14px;font-weight:700;color:#1a2b28;line-height:1.4}
+        #instBar p{font-size:12px;color:#4a6860;line-height:1.6;margin-top:2px}
+        #instBar .ib-a{display:flex;gap:6px;margin-top:10px}
+        #instBar .ib-btn{padding:8px 14px;border-radius:8px;border:1px solid #d4e6e1;background:#f0f4f3;color:#4a6860;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+        #instBar .ib-btn.pri{background:#006D66;border-color:#006D66;color:#fff}
     </style>
 </head>
 <body>
@@ -500,36 +511,70 @@
         }
     })();
 
-    // 안드로이드: 설치 프롬프트
+    // ===== 홈 화면 설치 안내 (접속 시 자동 팝업 · CS 트래커 방식) =====
     let deferredPrompt = null;
     const installBtn = document.getElementById('installBtn');
     const iosGuide = document.getElementById('iosGuide');
-
+    var ua = window.navigator.userAgent;
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isInApp = /KAKAOTALK|NAVER\(inapp|Line\//i.test(ua);
+    function isStandaloneMode(){ return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
+    function instSnoozed(){ try{ return Date.now() - (+localStorage.getItem('safety_inst_later') || 0) < 7 * 864e5; }catch(e){ return false; } }
+    function instClose(later){
+        document.getElementById('instBar').classList.remove('show');
+        if (later) { try{ localStorage.setItem('safety_inst_later', Date.now()); }catch(e){} }
+    }
+    // 접속하면 설치 안내를 띄운다 (이미 설치했거나 '나중에'를 누른 지 7일 안이면 띄우지 않는다)
+    function instOffer(){
+        var bar = document.getElementById('instBar');
+        if (isStandaloneMode()) { if (installBtn) installBtn.style.display = 'none'; return; }
+        var can = !!deferredPrompt || isIOS || isInApp;
+        if (!can || instSnoozed() || bar.classList.contains('show')) return;
+        var pc = !/Android|iPhone|iPad|Mobile/i.test(ua) && !isIOS, where = pc ? '바탕화면' : '홈 화면';
+        var body, acts;
+        if (isInApp) {
+            body = '<b>다른 브라우저에서 열어 주세요</b><p>이 화면에서는 설치할 수 없습니다. 메뉴에서 <span style="white-space:nowrap">「다른 브라우저로 열기」를</span> 누른 뒤 다시 접속해 주세요.</p>';
+            acts = '<button class="ib-btn" onclick="instClose(true)">확인</button>';
+        } else if (isIOS) {
+            body = '<b>홈 화면에 ETS 안전포털 추가하기</b><p>사파리 아래쪽 공유 버튼을 누른 뒤 <span style="white-space:nowrap">「홈 화면에 추가」를</span> 눌러 주세요.</p>';
+            acts = '<button class="ib-btn pri" onclick="instClose(true)">확인</button>';
+        } else {
+            body = '<b>' + where + '에 ETS 안전포털 설치하기</b><p>아이콘을 눌러 바로 접속할 수 있습니다.</p>';
+            acts = '<button class="ib-btn pri" onclick="installApp()">설치</button><button class="ib-btn" onclick="instClose(true)">나중에</button>';
+        }
+        bar.innerHTML = '<img src="icon-192.png" alt=""><div class="ib-t">' + body + '<div class="ib-a">' + acts + '</div></div>';
+        bar.classList.add('show');
+    }
     window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         deferredPrompt = e;
-        installBtn.style.display = 'flex';
+        if (installBtn) installBtn.style.display = 'flex';
+        instOffer();
     });
-
-    installBtn.addEventListener('click', async function () {
-        if (!deferredPrompt) return;
+    async function installApp(){
+        if (!deferredPrompt) { instClose(true); return; }
+        instClose(false);
         deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
+        try {
+            var r = await deferredPrompt.userChoice;
+            if (r && r.outcome !== 'accepted') { try{ localStorage.setItem('safety_inst_later', Date.now()); }catch(e){} }
+        } catch(e) {}
         deferredPrompt = null;
-        installBtn.style.display = 'none';
-    });
-
+        if (installBtn) installBtn.style.display = 'none';
+    }
+    if (installBtn) installBtn.addEventListener('click', installApp);
     window.addEventListener('appinstalled', function () {
-        installBtn.style.display = 'none';
+        deferredPrompt = null;
+        instClose(false);
+        if (installBtn) installBtn.style.display = 'none';
     });
 
-    // 아이폰(사파리)에서 아직 홈 화면에 추가하지 않았으면 안내 표시
-    var ua = window.navigator.userAgent;
-    var isIOS = /iPad|iPhone|iPod/.test(ua);
+    // 아이폰(사파리)에서 아직 홈 화면에 추가하지 않았으면 안내 표시 + 팝업
     var isStandalone = window.navigator.standalone === true;
     if (isIOS && !isStandalone) {
-        iosGuide.style.display = 'block';
+        if (iosGuide) iosGuide.style.display = 'block';
     }
+    if (isIOS || isInApp) { setTimeout(instOffer, 800); }
 
     // ===== 캐시 자동 갱신: 앱 링크에 현재 시각(버전) 자동 부착 =====
     // 각 앱 카드를 누를 때마다 항상 최신 파일을 불러오도록 ?v=시각 을 붙임
@@ -679,5 +724,6 @@
     loadHeat(true);
     setInterval(function(){ loadHeat(false); }, HEAT_REFRESH_MS);
 </script>
+<div id="instBar" role="dialog" aria-label="앱 설치 안내"></div>
 </body>
 </html>
