@@ -105,7 +105,7 @@ var busy=false;
 
 if(KEY){ // ---------- 진행자 ----------
   $('admin').classList.remove('hide');
-  var VURL=location.origin+location.pathname;
+  var VURL=location.origin+location.pathname+'?v=3';
   try{new QRCode($('qr'),{text:VURL,width:640,height:640,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent=VURL}
   $('aLimit').value=store.get('etsVoteLimit')||'';
   var aState=null;
