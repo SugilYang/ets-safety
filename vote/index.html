@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ETS 산업안전보건위원회 무기명 투표</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--teal:#009381;--deep:#00594f;--ink:#16302c;--mute:#6b807c;--line:#dbe7e4;--bg:#f3f8f7;--yes:#0a8f6c;--no:#d6453d}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);word-break:keep-all;overflow-wrap:break-word;line-height:1.45;display:flex;flex-direction:column}
+header{background:linear-gradient(120deg,var(--deep),var(--teal));color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+header img{height:26px}
+header b{font-size:17px;font-weight:600;letter-spacing:-.2px}
+header span{margin-left:auto;font-size:13px;opacity:.85;white-space:nowrap}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:22px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 28px rgba(0,89,79,.08)}
+.tag{display:inline-block;font-size:14px;font-weight:700;color:var(--teal);background:#e3f4f1;border-radius:999px;padding:5px 14px}
+h1{font-size:30px;letter-spacing:-.6px;margin:14px 0 8px}
+p.sub{color:var(--mute);font-size:16px}
+button{font:inherit;border:0;border-radius:16px;cursor:pointer;font-weight:700;transition:transform .08s,opacity .15s}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.45;cursor:default}
+.hide{display:none!important}
+.msg{min-height:22px;margin-top:14px;font-size:14px;color:var(--no);text-align:center}
+
+/* 위원 화면 */
+.voter{width:100%;max-width:440px;padding:30px 24px;text-align:center}
+.pick{display:grid;gap:14px;margin-top:26px}
+.pick button{padding:30px 10px;font-size:30px;color:#fff}
+.b-yes{background:var(--yes)}.b-no{background:var(--no)}
+.pick .b-line{background:#fff;color:var(--ink);border:1.5px solid var(--line);padding:16px;font-size:17px}
+.pick .b-go{background:var(--deep);padding:22px;font-size:22px}
+.chosen{font-size:44px;font-weight:800;margin:18px 0 6px}
+.big{font-size:54px;line-height:1}
+
+/* 진행자 화면 */
+.admin{width:100%;max-width:1180px;display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:26px;align-items:stretch}
+.qrbox{padding:30px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#qr{padding:12px;background:#fff;border:1px solid var(--line);border-radius:14px}
+#qr img,#qr canvas{display:block;width:100%;max-width:320px;height:auto}
+.qrbox h2{font-size:22px;margin-top:18px}
+.panel{padding:34px 38px;display:flex;flex-direction:column}
+.count{font-size:92px;font-weight:800;letter-spacing:-3px;color:var(--deep);line-height:1.05;margin-top:10px}
+.count small{font-size:30px;color:var(--mute);font-weight:600;letter-spacing:0}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.res div{border-radius:18px;padding:22px 10px;text-align:center;color:#fff}
+.res .n{font-size:84px;font-weight:800;line-height:1}
+.res .l{font-size:22px;font-weight:700;margin-top:6px}
+.verdict{margin-top:16px;font-size:26px;font-weight:800;text-align:center;padding:14px;border-radius:14px}
+.v-pass{background:#e3f4f1;color:var(--deep)}.v-fail{background:#fdeceb;color:var(--no)}
+.ctrl{margin-top:auto;padding-top:24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ctrl label{font-size:15px;color:var(--mute);white-space:nowrap}
+.ctrl input{font:inherit;font-size:20px;font-weight:700;width:76px;padding:12px 8px;border:1.5px solid var(--line);border-radius:12px;text-align:center}
+.ctrl button{flex:1;min-width:220px;padding:20px;font-size:22px;color:#fff;background:var(--deep)}
+.ctrl button.stop{background:var(--no)}
+footer{text-align:center;font-size:12px;color:var(--mute);padding:10px 16px 14px}
+@media(max-width:820px){.admin{grid-template-columns:1fr}.count{font-size:64px}.res .n{font-size:60px}}
+</style>
+</head>
+<body>
+<header><img src="data:image/png;base64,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" alt="ETS"><b>산업안전보건위원회</b><span>무기명 투표</span></header>
+<main>
+  <!-- 위원 화면 -->
+  <section id="voter" class="card voter hide">
+    <div id="vWait"><span class="tag">대기 중</span><h1>곧 투표가 시작됩니다</h1><p class="sub">이 화면을 그대로 켜&nbsp;두세요.</p></div>
+    <div id="vPick" class="hide"><span class="tag" id="vRound"></span><h1>찬성 또는 반대를 선택하세요</h1><p class="sub">누가 선택했는지는 기록되지&nbsp;않습니다.</p>
+      <div class="pick"><button class="b-yes" data-c="y">찬성</button><button class="b-no" data-c="n">반대</button></div></div>
+    <div id="vConfirm" class="hide"><span class="tag">선택 확인</span><div class="chosen" id="vChosen"></div><p class="sub">한 번 투표하면 바꿀 수&nbsp;없습니다.</p>
+      <div class="pick"><button class="b-go" id="vGo">투표 확정</button><button class="b-line" id="vBack">다시 고르기</button></div></div>
+    <div id="vDone" class="hide"><div class="big">✓</div><h1>투표를 마쳤습니다</h1><p class="sub">결과는 마감 후 화면에&nbsp;표시됩니다.</p></div>
+    <div id="vResult" class="hide"><span class="tag">투표 마감</span><h1>투표 결과</h1>
+      <div class="res"><div class="b-yes"><div class="n" id="vYes">0</div><div class="l">찬성</div></div><div class="b-no"><div class="n" id="vNo">0</div><div class="l">반대</div></div></div></div>
+    <div class="msg" id="vMsg"></div>
+  </section>
+
+  <!-- 진행자 화면 -->
+  <section id="admin" class="admin hide">
+    <div class="card qrbox"><div id="qr"></div><h2>휴대폰 카메라로 찍어&nbsp;주세요</h2><p class="sub">위원 1인당 한 번만 투표할 수&nbsp;있습니다.</p></div>
+    <div class="card panel">
+      <div><span class="tag" id="aTag">대기 중</span></div>
+      <div id="aIdle"><h1>투표를 시작해 주세요</h1><p class="sub">투표 위원 수를 넣고 시작을&nbsp;누르면 됩니다.</p></div>
+      <div id="aOpen" class="hide"><h1>투표가 진행 중입니다</h1><div class="count"><span id="aTotal">0</span><small id="aOf"></small></div><p class="sub">찬반 수는 마감 후에&nbsp;공개됩니다.</p></div>
+      <div id="aRes" class="hide"><h1>투표 결과</h1>
+        <div class="res"><div class="b-yes"><div class="n" id="aYes">0</div><div class="l">찬성</div></div><div class="b-no"><div class="n" id="aNo">0</div><div class="l">반대</div></div></div>
+        <div class="verdict" id="aVerdict"></div></div>
+      <div class="ctrl"><label for="aLimit">투표 위원 수</label><input id="aLimit" type="number" min="1" max="99" inputmode="numeric"><button id="aBtn">투표 시작</button></div>
+      <div class="msg" id="aMsg"></div>
+    </div>
+  </section>
+</main>
+<footer>주식회사 이티에스 · 환경안전 양수길 책임 · 010-3469-2346</footer>
+<script>
+var API='https://script.google.com/macros/s/AKfycbwj6danUThB_5ruBmJ-WtSQPFYxIT3j9iqMKEAzwYtXVcWCiHRfTSZ2oTv0XzSsHVLXQQ/exec';
+var qs=new URLSearchParams(location.search), KEY=qs.get('k');
+function $(id){return document.getElementById(id)}
+function show(ids,on){ids.forEach(function(i){$(i).classList.toggle('hide',i!==on)})}
+function call(params){
+  var u=API+'?'+new URLSearchParams(params).toString()+'&_='+Date.now();
+  return fetch(u,{redirect:'follow'}).then(function(r){return r.json()});
+}
+var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+var busy=false;
+
+if(KEY){ // ---------- 진행자 ----------
+  $('admin').classList.remove('hide');
+  var VURL=location.origin+location.pathname;
+  try{new QRCode($('qr'),{text:VURL,width:640,height:640,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent=VURL}
+  $('aLimit').value=store.get('etsVoteLimit')||'';
+  var aState=null;
+  function aRender(s){
+    aState=s; var btn=$('aBtn');
+    $('aLimit').disabled=s.open;
+    if(s.open){
+      show(['aIdle','aOpen','aRes'],'aOpen'); $('aTag').textContent=s.round+'번째 투표 진행 중';
+      $('aTotal').textContent=s.total; $('aOf').textContent=s.limit?' / '+s.limit+'명 참여':'명 참여';
+      btn.textContent='마감하고 결과 보기'; btn.className='stop';
+    }else if(s.round>0){
+      show(['aIdle','aOpen','aRes'],'aRes'); $('aTag').textContent=s.round+'번째 투표 마감';
+      $('aYes').textContent=s.yes; $('aNo').textContent=s.no;
+      var base=s.limit||s.total, pass=s.yes>base/2, v=$('aVerdict');
+      v.textContent=(pass?'가결':'부결')+' · '+base+'명 중 찬성 '+s.yes+'명';
+      v.className='verdict '+(pass?'v-pass':'v-fail');
+      btn.textContent='다음 투표 시작'; btn.className='';
+    }else{
+      show(['aIdle','aOpen','aRes'],'aIdle'); $('aTag').textContent='대기 중';
+      btn.textContent='투표 시작'; btn.className='';
+    }
+  }
+  function aPoll(){ if(busy||document.hidden)return; call({a:'state'}).then(function(s){if(!busy){aRender(s);$('aMsg').textContent=''}}).catch(function(){$('aMsg').textContent='연결을 확인하고 있습니다.'}) }
+  $('aBtn').onclick=function(){
+    var open=aState&&aState.open, lim=parseInt($('aLimit').value,10)||0;
+    if(!open&&!lim){$('aMsg').textContent='투표 위원 수를 먼저 넣어 주세요.';$('aLimit').focus();return}
+    if(!open)store.set('etsVoteLimit',lim);
+    busy=true; $('aBtn').disabled=true;
+    call(open?{a:'close',k:KEY}:{a:'start',k:KEY,limit:lim}).then(function(s){
+      if(s.err){$('aMsg').textContent=s.err==='auth'?'진행자 주소가 올바르지 않습니다.':'처리하지 못했습니다. 다시 눌러 주세요.'}else{$('aMsg').textContent='';aRender(s)}
+    }).catch(function(){$('aMsg').textContent='연결에 실패했습니다. 다시 눌러 주세요.'}).then(function(){busy=false;$('aBtn').disabled=false});
+  };
+  aPoll(); setInterval(aPoll,2000);
+
+}else{ // ---------- 위원 ----------
+  $('voter').classList.remove('hide');
+  var TOKEN=store.get('etsVoteId');
+  if(!TOKEN){TOKEN=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());store.set('etsVoteId',TOKEN)}
+  var V=['vWait','vPick','vConfirm','vDone','vResult'], round=0, picking='';
+  function vRender(s){
+    round=s.round;
+    if(s.open){
+      if(s.voted){show(V,'vDone');picking=''}
+      else if(picking){show(V,'vConfirm')}
+      else{show(V,'vPick');$('vRound').textContent=s.round+'번째 투표'}
+    }else{
+      picking='';
+      if(s.round>0){show(V,'vResult');$('vYes').textContent=s.yes;$('vNo').textContent=s.no}else show(V,'vWait');
+    }
+  }
+  function vPoll(){ if(busy||document.hidden)return; call({a:'state',t:TOKEN}).then(function(s){if(!busy)vRender(s)}).catch(function(){}) }
+  document.querySelectorAll('#vPick button').forEach(function(b){b.onclick=function(){
+    picking=b.dataset.c; $('vChosen').textContent=picking==='y'?'찬성':'반대'; $('vChosen').style.color=picking==='y'?'var(--yes)':'var(--no)';
+    $('vMsg').textContent=''; show(V,'vConfirm');
+  }});
+  $('vBack').onclick=function(){picking='';show(V,'vPick')};
+  $('vGo').onclick=function(){
+    busy=true; $('vGo').disabled=true;
+    call({a:'vote',t:TOKEN,c:picking,r:round}).then(function(s){
+      var m={dup:'이미 투표하셨습니다.',closed:'투표가 마감되었습니다.',full:'투표 인원이 모두 찼습니다. 진행자에게 알려 주세요.',bad:'다시 시도해 주세요.'};
+      picking=''; $('vMsg').textContent=s.err?m[s.err]:'';
+      if(s.err){busy=false;vPoll()}else vRender(s);
+    }).catch(function(){$('vMsg').textContent='연결에 실패했습니다. 다시 눌러 주세요.'}).then(function(){busy=false;$('vGo').disabled=false});
+  };
+  vPoll(); setInterval(vPoll,2500);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)vPoll()});
+}
+</script>
+</body>
+</html>
