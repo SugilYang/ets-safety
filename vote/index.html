@@ -58,6 +58,8 @@ button:disabled{opacity:.45;cursor:default}
 .ctrl select{font:inherit;font-size:17px;font-weight:700;padding:13px 8px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 .ctrl button{flex:1;min-width:220px;padding:20px;font-size:22px;color:#fff;background:var(--deep)}
 .ctrl button.stop{background:var(--no)}
+.end{margin-top:14px;text-align:right}
+.end button{background:#fff;color:var(--mute);border:1.5px solid var(--line);padding:11px 18px;font-size:15px;border-radius:12px}
 footer{text-align:center;font-size:12px;color:var(--mute);padding:10px 16px 14px}
 @media(max-width:820px){.admin{grid-template-columns:1fr}.count{font-size:64px}.res .n{font-size:60px}}
 </style>
@@ -89,6 +91,7 @@ footer{text-align:center;font-size:12px;color:var(--mute);padding:10px 16px 14px
         <div class="res" id="aTiles"></div>
         <div class="verdict" id="aVerdict"></div></div>
       <div class="ctrl"><label for="aLimit">투표 위원 수</label><input id="aLimit" type="number" min="1" max="99" inputmode="numeric"><select id="aOpts" aria-label="투표 방식"><option value="0">찬성·반대</option><option value="2">번호 2개</option><option value="3">번호 3개</option><option value="4">번호 4개</option><option value="5">번호 5개</option></select><button id="aBtn">투표 시작</button></div>
+      <div class="end"><button id="aEnd">회의 종료 · 투표 기록 받기</button></div>
       <div class="msg" id="aMsg"></div>
     </div>
   </section>
@@ -105,6 +108,14 @@ function call(params){
 }
 var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 var busy=false;
+function judge(s){
+  var base=s.limit||s.total, pass, txt;
+  if(s.opts){
+    var top=Math.max.apply(null,s.counts), win=s.counts.indexOf(top)+1; pass=top>base/2;
+    txt=pass?win+'번 가결 · '+base+'명 중 '+top+'명':'과반 득표 없음 · '+base+'명 중 최다 '+top+'명';
+  }else{ pass=s.yes>base/2; txt=(pass?'가결':'부결')+' · '+base+'명 중 찬성 '+s.yes+'명'; }
+  return {pass:pass,txt:txt};
+}
 function tiles(el,s){
   var h='';
   if(s.opts){
@@ -119,26 +130,22 @@ function tiles(el,s){
 
 if(KEY){ // ---------- 진행자 ----------
   $('admin').classList.remove('hide');
-  var VURL=location.origin+location.pathname+'?v=4';
+  var VURL=location.origin+location.pathname+'?v=5';
   try{new QRCode($('qr'),{text:VURL,width:640,height:640,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent=VURL}
   $('aLimit').value=store.get('etsVoteLimit')||'';
   var aState=null;
   function aRender(s){
     aState=s; var btn=$('aBtn');
-    $('aLimit').disabled=s.open; $('aOpts').disabled=s.open;
+    $('aLimit').disabled=s.open; $('aOpts').disabled=s.open; $('aEnd').disabled=s.open;
     if(s.open){
-      show(['aIdle','aOpen','aRes'],'aOpen'); $('aTag').textContent=s.round+'번째 투표 진행 중';
+      show(['aIdle','aOpen','aRes'],'aOpen'); $('aTag').textContent='투표 진행 중';
       $('aTotal').textContent=s.total; $('aOf').textContent=s.limit?' / '+s.limit+'명 참여':'명 참여';
       btn.textContent='마감하고 결과 보기'; btn.className='stop';
     }else if(s.round>0){
-      show(['aIdle','aOpen','aRes'],'aRes'); $('aTag').textContent=s.round+'번째 투표 마감';
+      show(['aIdle','aOpen','aRes'],'aRes'); $('aTag').textContent='투표 마감';
       tiles($('aTiles'),s);
-      var base=s.limit||s.total, v=$('aVerdict'), pass, txt;
-      if(s.opts){
-        var top=Math.max.apply(null,s.counts), win=s.counts.indexOf(top)+1; pass=top>base/2;
-        txt=pass?win+'번 가결 · '+base+'명 중 '+top+'명':'과반 득표 없음 · '+base+'명 중 최다 '+top+'명';
-      }else{ pass=s.yes>base/2; txt=(pass?'가결':'부결')+' · '+base+'명 중 찬성 '+s.yes+'명'; }
-      v.textContent=txt;
+      var v=$('aVerdict'), j=judge(s), pass=j.pass;
+      v.textContent=j.txt;
       v.className='verdict '+(pass?'v-pass':'v-fail');
       btn.textContent='다음 투표 시작'; btn.className='';
     }else{
@@ -155,6 +162,42 @@ if(KEY){ // ---------- 진행자 ----------
     call(open?{a:'close',k:KEY}:{a:'start',k:KEY,limit:lim,opts:$('aOpts').value}).then(function(s){
       if(s.err){$('aMsg').textContent=s.err==='auth'?'진행자 주소가 올바르지 않습니다.':'처리하지 못했습니다. 다시 눌러 주세요.'}else{$('aMsg').textContent='';aRender(s)}
     }).catch(function(){$('aMsg').textContent='연결에 실패했습니다. 다시 눌러 주세요.'}).then(function(){busy=false;$('aBtn').disabled=false});
+  };
+  // 회의 종료: 전체 투표 기록을 이미지 한 장으로 내려받고, 확인하면 서버 기록을 지움
+  function drawLog(log){
+    var W=1100, rowH=92, top=190, H=top+log.length*rowH+70, c=document.createElement('canvas'), x=c.getContext('2d'), F='"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif';
+    c.width=W; c.height=H; x.fillStyle='#fff'; x.fillRect(0,0,W,H);
+    x.fillStyle='#00594f'; x.fillRect(0,0,W,120);
+    x.fillStyle='#fff'; x.textBaseline='middle'; x.font='700 36px '+F; x.fillText('ETS 산업안전보건위원회 무기명 투표 기록',44,62);
+    var d=new Date(), ds=d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.';
+    x.fillStyle='#6b807c'; x.font='500 22px '+F; x.fillText(ds+'  ·  총 '+log.length+'건  ·  시각은 투표 마감 시각',44,156);
+    log.forEach(function(e,i){
+      var y=top+i*rowH, j=judge(e), res;
+      if(i%2===0){x.fillStyle='#f3f8f7'; x.fillRect(24,y,W-48,rowH-8)}
+      res=e.opts?e.counts.map(function(n,k){return (k+1)+'번 '+n}).join('  ·  '):'찬성 '+e.yes+'  ·  반대 '+e.no;
+      x.fillStyle='#00594f'; x.font='800 30px '+F; x.fillText(String(i+1),50,y+rowH/2-4);
+      x.fillStyle='#6b807c'; x.font='500 22px '+F; x.fillText(e.at,104,y+rowH/2-4);
+      x.fillStyle='#16302c'; x.font='700 28px '+F; x.fillText(res,196,y+rowH/2-18);
+      x.fillStyle='#6b807c'; x.font='500 20px '+F; x.fillText('투표 위원 '+(e.limit||e.total)+'명  ·  참여 '+e.total+'명',196,y+rowH/2+18);
+      x.fillStyle=j.pass?'#0a8f6c':'#d6453d'; x.font='800 26px '+F; x.textAlign='right';
+      x.fillText(j.txt.split(' · ')[0],W-50,y+rowH/2-4); x.textAlign='left';
+    });
+    x.fillStyle='#6b807c'; x.font='500 18px '+F; x.fillText('주식회사 이티에스 · 환경안전 양수길 책임',44,H-34);
+    return c;
+  }
+  $('aEnd').onclick=function(){
+    busy=true; $('aEnd').disabled=true;
+    call({a:'log',k:KEY}).then(function(r){
+      if(!r.log){$('aMsg').textContent=r.err==='auth'?'진행자 주소가 올바르지 않습니다.':'Apps Script를 새 버전으로 배포한 뒤 다시 눌러 주세요.';return}
+      if(!r.log.length){$('aMsg').textContent='마감한 투표가 아직 없습니다.';return}
+      var d=new Date(), name='산안위_투표기록_'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+'.png';
+      var a=document.createElement('a'); a.href=drawLog(r.log).toDataURL('image/png'); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+      $('aMsg').textContent='';
+      return new Promise(function(ok){setTimeout(ok,600)}).then(function(){
+        if(!confirm('투표 기록 이미지('+name+')를 내려받았습니다.\n서버에 남은 기록을 지우고 처음 상태로 돌릴까요?'))return;
+        return call({a:'reset',k:KEY}).then(function(s){aRender(s)});
+      });
+    }).catch(function(){$('aMsg').textContent='연결에 실패했습니다. 다시 눌러 주세요.'}).then(function(){busy=false;$('aEnd').disabled=!!(aState&&aState.open)});
   };
   aPoll(); setInterval(aPoll,2000);
 
@@ -175,7 +218,7 @@ if(KEY){ // ---------- 진행자 ----------
     if(s.open){
       if(s.voted){show(V,'vDone');picking=''}
       else if(picking){show(V,'vConfirm')}
-      else{vButtons(s);show(V,'vPick');$('vRound').textContent=s.round+'번째 투표'}
+      else{vButtons(s);show(V,'vPick');$('vRound').textContent='투표 진행 중'}
     }else{
       picking='';
       if(s.round>0){show(V,'vResult');tiles($('vTiles'),s)}else show(V,'vWait');
