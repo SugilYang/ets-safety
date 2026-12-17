@@ -164,7 +164,7 @@ if(KEY){ // ---------- 진행자 ----------
   $('vBack').onclick=function(){picking='';show(V,'vPick')};
   $('vGo').onclick=function(){
     busy=true; $('vGo').disabled=true;
-    call({a:'vote',t:TOKEN,c:picking,r:round}).then(function(s){
+    call({a:'vote',t:TOKEN,pick:picking,r:round}).then(function(s){
       var m={dup:'이미 투표하셨습니다.',closed:'투표가 마감되었습니다.',full:'투표 인원이 모두 찼습니다. 진행자에게 알려 주세요.',bad:'다시 시도해 주세요.'};
       picking=''; $('vMsg').textContent=s.err?m[s.err]:'';
       if(s.err){busy=false;vPoll()}else vRender(s);
